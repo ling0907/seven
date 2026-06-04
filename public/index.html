@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>惊魂七 - 多人联机卡牌游戏</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 登录界面 -->
+    <div id="login-screen" class="screen">
+        <div class="login-container">
+            <h1>🃏 惊魂七</h1>
+            <p class="subtitle">多人联机卡牌对战</p>
+            <div class="input-group">
+                <input type="text" id="player-name" placeholder="输入你的昵称" maxlength="10">
+            </div>
+            <div class="input-group">
+                <input type="text" id="room-code" placeholder="房间号（留空创建新房）" maxlength="6">
+            </div>
+            <button id="join-btn" class="btn primary">加入游戏</button>
+            <p id="error-msg" class="error"></p>
+            <div class="rules-toggle">
+                <button id="show-rules" class="btn secondary">查看游戏规则</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 规则说明 -->
+    <div id="rules-screen" class="screen hidden">
+        <div class="rules-container">
+            <h2>📜 游戏规则</h2>
+            <div class="rules-content">
+                <section>
+                    <h3>🎯 游戏目标</h3>
+                    <p>成为分数最高的玩家，率先达到200分的玩家获胜！</p>
+                </section>
+                <section>
+                    <h3>🎴 牌库构成</h3>
+                    <ul>
+                        <li><strong>数字牌</strong>（79张）：0-12，每张牌数量等于其数字（0只有1张）</li>
+                        <li><strong>加分卡</strong>（6张）：+2、+4、+6、+8、+10、×2 各1张</li>
+                        <li><strong>功能牌</strong>（9张）：冻住你了、连翻三张、护身盾牌 各3张</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>🎮 游戏流程</h3>
+                    <p>每回合按顺序轮流抽牌，每人每回合只能抽一张：</p>
+                    <ul>
+                        <li><strong>抽牌</strong>：轮到时抽取一张卡牌</li>
+                        <li><strong>停牌</strong>：可随时停牌，保留当前分数</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>⚡ 卡牌效果</h3>
+                    <ul>
+                        <li><strong>数字牌</strong>：累积分值，重复数字立即淘汰本轮</li>
+                        <li><strong>7连翻</strong>：连续抽7张不重复数字，额外+15分，强制停牌</li>
+                        <li><strong>冻住你了</strong>：强制指定对手跳过本回合</li>
+                        <li><strong>连翻三张</strong>：指定任意玩家连抽3张</li>
+                        <li><strong>护身盾牌</strong>：抵消一次淘汰（需转交已有护盾者）</li>
+                        <li><strong>加分卡</strong>：本回合结算时额外加分</li>
+                    </ul>
+                </section>
+                <section>
+                    <h3>🏆 胜负判定</h3>
+                    <p>所有玩家停牌后结算回合，率先达到200分者获胜！</p>
+                </section>
+            </div>
+            <button id="close-rules" class="btn primary">我知道了</button>
+        </div>
+    </div>
+
+    <!-- 房间等待界面 -->
+    <div id="lobby-screen" class="screen hidden">
+        <div class="lobby-container">
+            <h2>🎮 游戏房间</h2>
+            <div class="room-info">
+                <p>房间号：<span id="room-code-display"></span></p>
+                <button id="copy-room" class="btn small">复制</button>
+            </div>
+            <div class="players-list">
+                <h3>玩家列表（回合顺序）</h3>
+                <ul id="players-in-room"></ul>
+            </div>
+            <div class="lobby-actions">
+                <button id="ready-btn" class="btn primary">准备</button>
+                <button id="leave-room" class="btn danger">离开房间</button>
+            </div>
+            <div class="rules-toggle" style="margin-top:15px;">
+                <button id="rules-btn-lobby" class="btn small secondary">📜 查看游戏规则</button>
+            </div>
+            <p id="lobby-status" class="status"></p>
+        </div>
+    </div>
+
+    <!-- 游戏界面 -->
+    <div id="game-screen" class="screen hidden">
+        <div class="game-header">
+            <div class="round-info">
+                <span>回合 <span id="round-number">1</span></span>
+                <span>轮次 <span id="sub-round-number">1</span></span>
+                <span>牌堆 <span id="deck-count">0</span></span>
+            </div>
+            <div id="turn-indicator" class="turn-info"></div>
+            <button id="rules-btn-game" class="btn small secondary">📜 规则</button>
+        </div>
+        
+        <div class="game-main">
+            <div class="players-area">
+                <h3>所有玩家</h3>
+                <div id="players-grid" class="players-grid"></div>
+            </div>
+            
+            <div class="action-area">
+                <div class="deck-section">
+                    <div class="deck-pile">
+                        <div class="deck-back"></div>
+                        <p>牌堆</p>
+                    </div>
+                    <div class="action-buttons">
+                        <button id="draw-btn" class="btn primary large" disabled>抽牌</button>
+                        <button id="stand-btn" class="btn secondary large" disabled>停牌</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="my-panel">
+            <div class="my-status">
+                <div class="my-name">我：<span id="my-name"></span></div>
+                <div class="my-score">总分：<strong id="my-total-score">0</strong></div>
+                <div class="my-round">本轮：<strong id="my-round-score">0</strong></div>
+            </div>
+            <div class="my-bonus">
+                <span>加成卡：</span>
+                <div id="bonus-cards" class="card-icons"></div>
+                <span id="has-shield" class="shield-indicator inactive">无护盾</span>
+            </div>
+            <div id="player-status-text" class="status-text">等待中...</div>
+        </div>
+        
+        <div class="my-cards-section">
+            <h4>我的已抽卡牌</h4>
+            <div id="my-drawn-cards" class="cards-container"></div>
+        </div>
+
+        <!-- 功能卡目标选择 -->
+        <div id="target-modal" class="modal hidden">
+            <div class="modal-content">
+                <h3 id="modal-title">选择目标</h3>
+                <div id="modal-options" class="options-grid"></div>
+                <button id="modal-cancel" class="btn secondary">取消</button>
+            </div>
+        </div>
+
+        <!-- 游戏日志 -->
+        <div class="game-log">
+            <h4>游戏日志</h4>
+            <div id="log-entries"></div>
+        </div>
+    </div>
+
+    <!-- 游戏结束界面 -->
+    <div id="end-screen" class="screen hidden">
+        <div class="end-container">
+            <h2 id="end-title">游戏结束</h2>
+            <div id="final-scores" class="scores-list"></div>
+            <div id="winner-display"></div>
+            <button id="play-again" class="btn primary">再来一局</button>
+            <button id="back-to-lobby" class="btn secondary">返回大厅</button>
+        </div>
+    </div>
+
+    <!-- 通知弹窗 -->
+    <div id="notification" class="notification hidden">
+        <p id="notification-text"></p>
+    </div>
+
+    <script src="client.js"></script>
+</body>
+</html>
